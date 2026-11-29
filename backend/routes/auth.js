@@ -8,18 +8,19 @@ const { getPublicSiteUrl } = require('../site-origin');
 const router = express.Router();
 const JWT_SECRET = 'your_super_secure_jwt_secret_key_12345ghibs2567rjfhrfhhw';
 const PUBLIC_API_URL = (process.env.PUBLIC_API_URL || 'https://api.showoff.c0de8.space').replace(/\/$/, '');
-const MAIL_FROM = process.env.SMTP_FROM || '"Showoff Links" <no-reply@showoff.c0de8.space>';
+const MAIL_FROM = process.env.SMTP_FROM || '"showoff." <no-reply@c0de8.space>';
 
 // Use configured SMTP for live email; keep Ethereal as a development fallback.
 async function getMailTransporter() {
   if (process.env.SMTP_HOST) {
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      throw new Error('SMTP_USER and SMTP_PASS must be configured to send account emails.');
+    }
     return nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
-      auth: process.env.SMTP_USER && process.env.SMTP_PASS
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
     });
   }
 
@@ -127,7 +128,9 @@ router.post('/register', async (req, res) => {
     res.status(201).json({ 
       message: 'Registration successful! Verification email generated.', 
       user: { id: userRows[0].id, tagname: userRows[0].tagname },
-      preview: nodemailer.getTestMessageUrl(info)
+      ...(process.env.NODE_ENV === 'production' || process.env.SMTP_HOST
+        ? {}
+        : { preview: nodemailer.getTestMessageUrl(info) })
     });
 
   } catch (err) {
@@ -233,12 +236,11 @@ router.post('/forgot-password', async (req, res) => {
               <a href="${resetUrl}">Open password reset page</a>`
     });
 
-    console.log("--------------------- PASSWORD RECOVERY SIMULATOR ---------------------");
-    console.log(`Recovery link generated for: ${email}`);
-    console.log(`Click this URL to view email & link inside browser: ${nodemailer.getTestMessageUrl(info)}`);
-    console.log("--------------------------------------------------------------------");
-
-    res.json({ message: 'Reset link dispatched successfully.', preview: nodemailer.getTestMessageUrl(info) });
+    const response = { message: 'Reset code sent successfully.' };
+    if (process.env.NODE_ENV !== 'production' && !process.env.SMTP_HOST) {
+      response.preview = nodemailer.getTestMessageUrl(info);
+    }
+    res.json(response);
 
   } catch (err) {
     res.status(500).json({ error: err.message });
