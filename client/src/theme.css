@@ -44,6 +44,18 @@ body :is(.feature-card, .package-card, .skin-card, .tip-card, .create-card):hove
 .campaign-toggle { display: flex; align-items: center; gap: 12px; }
 .campaign-toggle input { width: 18px; height: 18px; accent-color: #c084fc; }
 .campaign-status { margin: 14px 0 0; color: #c4b8d8; font-size: 12px; }
+.image-prompt-helper { display: grid; gap: 12px; padding: 16px; border: 1px solid rgba(192,132,252,.3); border-radius: 12px; background: linear-gradient(135deg, rgba(192,132,252,.09), rgba(255,255,255,.025)); }
+.image-prompt-heading { display: grid; gap: 5px; }
+.image-prompt-heading > span { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 13px; font-weight: 700; }
+.image-prompt-heading > span svg { color: #d8b4fe; }
+.image-prompt-heading small { color: #e5e1ee; font-size: 11px; }
+.image-prompt-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.image-prompt-chip { padding: 8px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: #f5f3ff; background: rgba(255,255,255,.055); font-size: 11px; cursor: pointer; transition: .18s ease; }
+.image-prompt-chip:hover, .image-prompt-chip.active { border-color: #c084fc; color: #fff; background: rgba(192,132,252,.2); }
+.image-prompt-field { display: grid; gap: 7px; color: #fff !important; font-size: 12px !important; font-weight: 600; }
+.image-prompt-field textarea { width: 100%; padding: 10px 12px; resize: vertical; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: #fff; background: #111019; font: 400 12px/1.5 'DM Sans',sans-serif; }
+.image-prompt-field textarea::placeholder { color: #c4b8d8; }
+.optional-label { color: #e5e1ee; font-size: 10px; font-weight: 400; }
 
 .site-header,
 .site-footer,
