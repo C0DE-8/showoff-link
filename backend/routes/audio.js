@@ -98,6 +98,7 @@ router.post('/upload-voice', protect(), upload.single('audio'), async (req, res)
   if (allowedPlays < 1) allowedPlays = 1;
 
   const recipientTagname = req.body.recipient_tagname;
+  if (!recipientTagname || !recipientTagname.trim()) return res.status(400).json({ error: 'Choose an accepted friend before sending a private moment.' });
 
   try {
     if (!req.file) return res.status(400).json({ error: 'No audio chunks captured.' });
@@ -122,6 +123,17 @@ router.post('/upload-voice', protect(), upload.single('audio'), async (req, res)
         await connection.rollback();
         transactionStarted = false;
         return res.status(400).json({ error: 'You cannot target yourself as the restricted recipient.' });
+      }
+
+      const [friendRows] = await connection.query(
+        `SELECT id FROM friend_requests WHERE status = 'accepted'
+         AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)) LIMIT 1`,
+        [userId, recipientId, recipientId, userId]
+      );
+      if (!friendRows.length) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(403).json({ error: 'You can only send private moments to an accepted friend.' });
       }
     }
 

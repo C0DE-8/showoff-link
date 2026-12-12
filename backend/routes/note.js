@@ -36,6 +36,9 @@ router.post('/upload-note', protect(), async (req, res) => {
     return res.status(400).json({ error: 'Maximum viewing ceiling cannot exceed 20 views.' });
   }
   if (allowedViews < 1) allowedViews = 1;
+  if (!recipient_tagname || !recipient_tagname.trim()) {
+    return res.status(400).json({ error: 'Choose an accepted friend before sending a private moment.' });
+  }
 
   try {
     if (!note_content || note_content.trim() === "") {
@@ -66,6 +69,17 @@ router.post('/upload-note', protect(), async (req, res) => {
         await connection.rollback();
         connection.release();
         return res.status(400).json({ error: 'You cannot target yourself as the restricted recipient.' });
+      }
+
+      const [friendRows] = await connection.query(
+        `SELECT id FROM friend_requests WHERE status = 'accepted'
+         AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)) LIMIT 1`,
+        [userId, recipientId, recipientId, userId]
+      );
+      if (!friendRows.length) {
+        await connection.rollback();
+        connection.release();
+        return res.status(403).json({ error: 'You can only send private moments to an accepted friend.' });
       }
     }
 

@@ -23,6 +23,7 @@ import { ToastProvider } from './context/ToastContext'
 import SiteMusicToggle from './components/media/SiteMusicToggle'
 import './App.css'
 import './theme.css'
+import './friends.css'
 
 function Protected({ children, admin = false }) {
   const { user, loading } = useAuth()

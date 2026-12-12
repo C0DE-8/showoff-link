@@ -4,6 +4,7 @@ const path = require('path');
 const { protect } = require('./auth'); // Secure using your factory function middleware
 const router = express.Router();
 const bcrypt =require("bcrypt")
+const crypto = require('crypto');
 
 // GET /api/user/profile — return the signed-in user's profile and token balance.
 router.get('/profile', protect(), async (req, res) => {
@@ -163,6 +164,115 @@ router.put('/update-tagname', protect(), async (req, res) => {
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(400).json({ error: 'This tagname is already taken.' });
     return res.status(500).json({ error: 'Failed to update tagname configuration.' });
+  }
+});
+
+// GET /api/user/friends — accepted friends plus incoming and outgoing requests.
+router.get('/friends', protect(), async (req, res) => {
+  const pool = req.app.get('pool');
+  const userId = req.user.id;
+  try {
+    const [friends] = await pool.query(`
+      SELECT fr.id, u.id AS user_id, u.full_name, u.tagname
+      FROM friend_requests fr
+      JOIN users u ON u.id = CASE WHEN fr.requester_id = ? THEN fr.addressee_id ELSE fr.requester_id END
+      WHERE (fr.requester_id = ? OR fr.addressee_id = ?) AND fr.status = 'accepted'
+      ORDER BY u.tagname ASC
+    `, [userId, userId, userId]);
+    const [incoming] = await pool.query(`
+      SELECT fr.id, u.full_name, u.tagname, fr.created_at
+      FROM friend_requests fr JOIN users u ON u.id = fr.requester_id
+      WHERE fr.addressee_id = ? AND fr.status = 'pending'
+      ORDER BY fr.created_at DESC
+    `, [userId]);
+    const [outgoing] = await pool.query(`
+      SELECT fr.id, u.full_name, u.tagname, fr.created_at
+      FROM friend_requests fr JOIN users u ON u.id = fr.addressee_id
+      WHERE fr.requester_id = ? AND fr.status = 'pending'
+      ORDER BY fr.created_at DESC
+    `, [userId]);
+    return res.json({ success: true, friends, incoming, outgoing });
+  } catch (error) {
+    console.error('Friend list failed:', error);
+    return res.status(500).json({ error: 'Could not load your friends.' });
+  }
+});
+
+// GET /api/user/search — find a user by exact or partial tagname.
+router.get('/search', protect(), async (req, res) => {
+  const query = String(req.query.q || '').replace(/^@/, '').trim().toLowerCase();
+  if (query.length < 2) return res.json({ success: true, users: [] });
+  try {
+    const [users] = await req.app.get('pool').query(
+      'SELECT id, full_name, tagname FROM users WHERE id <> ? AND LOWER(tagname) LIKE ? ORDER BY tagname LIMIT 10',
+      [req.user.id, `%${query}%`]
+    );
+    return res.json({ success: true, users });
+  } catch (error) {
+    console.error('User search failed:', error);
+    return res.status(500).json({ error: 'Could not search users.' });
+  }
+});
+
+// POST /api/user/friend-requests — send a friend request by tagname.
+router.post('/friend-requests', protect(), async (req, res) => {
+  const pool = req.app.get('pool');
+  const requesterId = req.user.id;
+  const tagname = String(req.body.tagname || '').replace(/^@/, '').trim().toLowerCase();
+  if (!tagname) return res.status(400).json({ error: 'Enter a tagname first.' });
+  try {
+    const [targets] = await pool.query('SELECT id, full_name, tagname FROM users WHERE LOWER(tagname) = ?', [tagname]);
+    if (!targets.length) return res.status(404).json({ error: `No user found with the tagname @${tagname}.` });
+    const target = targets[0];
+    if (target.id === requesterId) return res.status(400).json({ error: 'You cannot add yourself as a friend.' });
+    const [existing] = await pool.query(
+      `SELECT id, status, requester_id, addressee_id FROM friend_requests
+       WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
+       LIMIT 1`,
+      [requesterId, target.id, target.id, requesterId]
+    );
+    if (existing.length && existing[0].status === 'accepted') return res.status(409).json({ error: 'You are already friends.' });
+    if (existing.length && existing[0].status === 'pending') return res.status(409).json({ error: existing[0].requester_id === requesterId ? 'Friend request already sent.' : 'This user already sent you a request.' });
+    if (existing.length) {
+      await pool.query('DELETE FROM friend_requests WHERE id = ?', [existing[0].id]);
+    }
+    await pool.query('INSERT INTO friend_requests (id, requester_id, addressee_id, status) VALUES (?, ?, ?, \'pending\')', [crypto.randomUUID(), requesterId, target.id]);
+    return res.status(201).json({ success: true, message: `Friend request sent to @${target.tagname}.` });
+  } catch (error) {
+    console.error('Friend request failed:', error);
+    return res.status(500).json({ error: 'Could not send the friend request.' });
+  }
+});
+
+// PATCH /api/user/friend-requests/:id — accept or reject an incoming request.
+router.patch('/friend-requests/:id', protect(), async (req, res) => {
+  const action = req.body.action;
+  if (!['accept', 'reject'].includes(action)) return res.status(400).json({ error: 'Choose accept or reject.' });
+  try {
+    const [result] = await req.app.get('pool').query(
+      'UPDATE friend_requests SET status = ? WHERE id = ? AND addressee_id = ? AND status = \'pending\'',
+      [action === 'accept' ? 'accepted' : 'rejected', req.params.id, req.user.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Friend request is no longer available.' });
+    return res.json({ success: true, message: action === 'accept' ? 'Friend request accepted.' : 'Friend request rejected.' });
+  } catch (error) {
+    console.error('Friend request update failed:', error);
+    return res.status(500).json({ error: 'Could not update the friend request.' });
+  }
+});
+
+// DELETE /api/user/friends/:id — remove an accepted friend.
+router.delete('/friends/:id', protect(), async (req, res) => {
+  try {
+    const [result] = await req.app.get('pool').query(
+      `DELETE FROM friend_requests WHERE id = ? AND status = 'accepted' AND (requester_id = ? OR addressee_id = ?)`,
+      [req.params.id, req.user.id, req.user.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Friendship not found.' });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Friend removal failed:', error);
+    return res.status(500).json({ error: 'Could not remove this friend.' });
   }
 });
 
