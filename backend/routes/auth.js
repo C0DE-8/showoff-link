@@ -101,14 +101,35 @@ router.post('/register', async (req, res) => {
     const passwordHash = await bcrypt.hash(password, salt);
     const verificationToken = crypto.randomBytes(32).toString('hex');
 
-    const query = `
-      INSERT INTO users (id, full_name, email, password_hash, verification_token, tagname, is_verified)
-      VALUES (?, ?, ?, ?, ?, ?, FALSE)
-    `;
     // Force lowercase on unique identifiers to prevent case-sensitivity collisions
     const normalizedEmail = email.toLowerCase().trim();
     const values = [crypto.randomUUID(), full_name, normalizedEmail, passwordHash, verificationToken, tagname.toLowerCase().trim()];
-    await pool.query(query, values);
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      // Lock the single campaign row so concurrent registrations cannot overrun its user limit.
+      const [campaigns] = await connection.query(
+        'SELECT id, users_limit, tokens_per_user, users_claimed FROM signup_token_campaign WHERE id = 1 AND is_enabled = TRUE FOR UPDATE'
+      );
+      let signupTokens = 0;
+      if (campaigns.length && campaigns[0].users_claimed < campaigns[0].users_limit) {
+        signupTokens = campaigns[0].tokens_per_user;
+        await connection.query(
+          'UPDATE signup_token_campaign SET users_claimed = users_claimed + 1, is_enabled = IF(users_claimed + 1 >= users_limit, FALSE, is_enabled) WHERE id = 1'
+        );
+      }
+      await connection.query(
+        `INSERT INTO users (id, full_name, email, password_hash, verification_token, tagname, is_verified, tokens)
+         VALUES (?, ?, ?, ?, ?, ?, FALSE, ?)`,
+        [...values, signupTokens]
+      );
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
     const [userRows] = await pool.query(
       'SELECT id, tagname FROM users WHERE email = ?',
       [normalizedEmail]

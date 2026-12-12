@@ -7,6 +7,44 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
 
+// GET /api/admin/signup-token-campaign — read the signup reward campaign.
+router.get('/signup-token-campaign', protect(['admin']), async (req, res) => {
+  try {
+    const [rows] = await req.app.get('pool').query(
+      'SELECT is_enabled, users_limit, tokens_per_user, users_claimed FROM signup_token_campaign WHERE id = 1'
+    );
+    res.json({ campaign: rows[0] || { is_enabled: false, users_limit: 0, tokens_per_user: 0, users_claimed: 0 } });
+  } catch (err) {
+    console.error('Signup token campaign load failed:', err);
+    res.status(500).json({ error: 'Unable to load signup token campaign.' });
+  }
+});
+
+// PUT /api/admin/signup-token-campaign — configure a fresh signup reward campaign.
+router.put('/signup-token-campaign', protect(['admin']), async (req, res) => {
+  const { enabled } = req.body;
+  const usersLimit = Number(req.body.usersLimit);
+  const tokensPerUser = Number(req.body.tokensPerUser);
+  if (typeof enabled !== 'boolean' || !Number.isSafeInteger(usersLimit) || usersLimit < 1 ||
+      !Number.isSafeInteger(tokensPerUser) || tokensPerUser < 0) {
+    return res.status(400).json({ error: 'Choose whether the campaign is enabled, a user limit of at least 1, and a non-negative whole token reward.' });
+  }
+
+  try {
+    await req.app.get('pool').query(
+      `INSERT INTO signup_token_campaign (id, is_enabled, users_limit, tokens_per_user, users_claimed)
+       VALUES (1, ?, ?, ?, 0)
+       ON DUPLICATE KEY UPDATE is_enabled = VALUES(is_enabled), users_limit = VALUES(users_limit),
+         tokens_per_user = VALUES(tokens_per_user), users_claimed = 0`,
+      [enabled, usersLimit, tokensPerUser]
+    );
+    res.json({ success: true, campaign: { is_enabled: enabled, users_limit: usersLimit, tokens_per_user: tokensPerUser, users_claimed: 0 } });
+  } catch (err) {
+    console.error('Signup token campaign update failed:', err);
+    res.status(500).json({ error: 'Unable to update signup token campaign.' });
+  }
+});
+
 // Replace your entire diskStorage setup with this:
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });

@@ -23,6 +23,27 @@ body,
   color: #f5f3ff;
 }
 
+/* Keep all site copy legible on the dark canvas, including component defaults. */
+body, #root, .site-shell, .app-shell, .page-content { color: #f5f3ff; }
+body :is(p, li, label, small, td, th, .section-kicker, .eyebrow, .field-hint, .table-sub, .auth-switch, .form-note, .static-sections) { color: #c4b8d8; }
+body :is(h1, h2, h3, h4, strong, b) { color: #f5f3ff; }
+body a:not(.button):hover { color: #e9d5ff; }
+
+/* Cards have a subtle edge and lift so their boundaries are easy to scan. */
+body :is(.feature-card, .form-panel, .auth-card, .stat-card, .welcome-panel, .admin-panel, .links-panel, .token-shop-panel, .wallet-card, .bank-card, .package-card, .skin-card, .tip-card, .create-card, .view-card, .value-strip) {
+  border: 1px solid rgba(192, 132, 252, .2);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .24), 0 0 0 1px rgba(255,255,255,.025);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body :is(.feature-card, .package-card, .skin-card, .tip-card, .create-card):hover {
+  border-color: rgba(192, 132, 252, .48);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .32), 0 0 22px rgba(192, 132, 252, .08);
+  transform: translateY(-2px);
+}
+.campaign-toggle { display: flex; align-items: center; gap: 12px; }
+.campaign-toggle input { width: 18px; height: 18px; accent-color: #c084fc; }
+.campaign-status { margin: 14px 0 0; color: #c4b8d8; font-size: 12px; }
+
 .site-header,
 .site-footer,
 .app-topbar {

@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS signup_token_campaign (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  is_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  users_limit INT UNSIGNED NOT NULL DEFAULT 0,
+  tokens_per_user INT UNSIGNED NOT NULL DEFAULT 0,
+  users_claimed INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO signup_token_campaign (id, is_enabled, users_limit, tokens_per_user, users_claimed)
+VALUES (1, FALSE, 0, 0, 0)
+ON DUPLICATE KEY UPDATE id = VALUES(id);
