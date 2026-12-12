@@ -57,6 +57,16 @@ body :is(.feature-card, .package-card, .skin-card, .tip-card, .create-card):hove
 .image-prompt-field textarea::placeholder { color: #c4b8d8; }
 .optional-label { color: #e5e1ee; font-size: 10px; font-weight: 400; }
 
+/* Recording controls use the same charcoal surface as the rest of the app. */
+.record-box { background: #2a2c35; border-color: rgba(255,255,255,.16); color: #fff; }
+.record-status strong { color: #fff; }
+.record-time { color: #e5e1ee; }
+.record-help { color: #e5e1ee !important; }
+.record-indicator { background: #9a9ca5; }
+.live-waveform { background: #1b1c22; border-color: rgba(255,255,255,.16); }
+.live-waveform span { background: #d8b4fe; }
+.waveform-active span { background: #c084fc; }
+
 .site-header,
 .site-footer,
 .app-topbar {
@@ -408,6 +418,7 @@ input:focus-visible { outline-color: #c084fc; }
 @keyframes share-image-shimmer { to { background-position-x: -200%; } }
 .share-view-image .share-stage { width: 100%; }
 .share-view-image .share-image { margin: 8px auto 16px; }
+.share-image-prompt { width: fit-content; max-width: min(100%, 720px); margin: 8px auto 14px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.32); border-radius: 999px; color: #fff; background: rgba(20,20,24,.72); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.35); backdrop-filter: blur(10px); }
 .share-caption { margin: -4px 0 22px; color: rgba(255,255,255,.86); font-size: 12px; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .share-audio { width: min(100%, 390px); gap: 17px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; }
 .share-audio .audio-play-button { width: 56px; height: 56px; border: 1px solid rgba(255,255,255,.48); background: rgba(255,255,255,.2); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }

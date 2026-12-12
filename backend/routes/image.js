@@ -134,8 +134,8 @@ router.post('/upload-asset', protect(), upload.single('graphicAsset'), async (re
 
     // Save the LOCAL FILE PATH string instead of raw data blob
     const insertQuery = `
-      INSERT INTO images (id, image_path, file_name, allowed_views, user_id, recipient_id, skin_id) 
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO images (id, image_path, file_name, allowed_views, user_id, recipient_id, skin_id, image_prompt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const imageId = crypto.randomUUID();
     await connection.query(insertQuery, [
@@ -145,7 +145,8 @@ router.post('/upload-asset', protect(), upload.single('graphicAsset'), async (re
       allowedViews, 
       userId, 
       recipientId,
-      activeSkinId
+      activeSkinId,
+      typeof req.body.image_prompt === 'string' ? req.body.image_prompt.trim().slice(0, 80) : null
     ]);
 
     await connection.commit();
@@ -198,7 +199,7 @@ router.get('/view-asset/:id', async (req, res) => {
 
   try {
     const [imageRows] = await pool.query(
-      `SELECT i.image_path, i.file_name, i.allowed_views, i.recipient_id, i.expired_at,
+      `SELECT i.image_path, i.file_name, i.allowed_views, i.recipient_id, i.expired_at, i.image_prompt,
         COALESCE(
           i.skin_id,
           (SELECT us.skin_id FROM user_skins us WHERE us.user_id = i.user_id AND us.is_equipped = true LIMIT 1)
@@ -250,6 +251,7 @@ router.get('/view-asset/:id', async (req, res) => {
     }
 
     if (imageRecord.skin_id) res.setHeader('X-Skin-Id', imageRecord.skin_id);
+    if (imageRecord.image_prompt) res.setHeader('X-Image-Prompt', encodeURIComponent(imageRecord.image_prompt));
 
     // 5. Stream file downstream
     res.setHeader('Content-Type', 'image/jpeg');

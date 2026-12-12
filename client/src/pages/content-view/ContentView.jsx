@@ -30,6 +30,7 @@ export default function ContentView({ type }) {
   const [error, setError] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [skinImage, setSkinImage] = useState('')
+  const [imagePrompt, setImagePrompt] = useState('')
   const skinObjectUrlRef = useRef('')
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export default function ContentView({ type }) {
       setError('')
       setImageUrl('')
       setSkinImage('')
+      setImagePrompt('')
       try {
         if (type === 'note') {
           const { data } = await noteApi.readNote(id)
@@ -74,6 +76,8 @@ export default function ContentView({ type }) {
           if (!cancelled) {
             setImageUrl(contentObjectUrl)
             setContent({})
+            const promptHeader = response.headers['x-image-prompt']
+            if (promptHeader) setImagePrompt(decodeURIComponent(promptHeader))
           }
           await loadSkin(response.headers['x-skin-id'])
         } else {
@@ -154,7 +158,7 @@ export default function ContentView({ type }) {
         ) : (
           <>
             {type === 'note' && <blockquote className="share-quote">“{content.note_content}”</blockquote>}
-            {type === 'image' && <img className="share-image" src={imageUrl} alt="A photo shared just for you" />}
+            {type === 'image' && <>{imagePrompt && <div className="share-image-prompt">#{imagePrompt.replace(/^#+/, '').trim()}</div>}<img className="share-image" src={imageUrl} alt="A photo shared just for you" /></>}
             {type === 'voice' && <>
               <AudioPlayer className="share-audio" loadSource={loadVoice} label="A voice hello" showLabel={false} />
             </>}

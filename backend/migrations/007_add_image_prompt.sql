@@ -1,0 +1,2 @@
+ALTER TABLE images
+  ADD COLUMN image_prompt VARCHAR(80) DEFAULT NULL AFTER skin_id;
