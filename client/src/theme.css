@@ -25,8 +25,9 @@ body,
 
 /* Keep all site copy legible on the dark canvas, including component defaults. */
 body, #root, .site-shell, .app-shell, .page-content { color: #f5f3ff; }
-body :is(p, li, label, small, td, th, .section-kicker, .eyebrow, .field-hint, .table-sub, .auth-switch, .form-note, .static-sections) { color: #c4b8d8; }
-body :is(h1, h2, h3, h4, strong, b) { color: #f5f3ff; }
+body :is(p, li, label, small, td, th, .section-kicker, .eyebrow, .field-hint, .table-sub, .auth-switch, .form-note, .static-sections) { color: #e5e1ee; }
+body :is(h1, h2, h3, h4, strong, b, .dashboard-bento-card, .site-nav, .sidebar, .side-link) { color: #fff; }
+body :is(.muted, .hint, .subtitle, .description, .field-hint) { color: #e0dbea; }
 body a:not(.button):hover { color: #e9d5ff; }
 
 /* Cards have a subtle edge and lift so their boundaries are easy to scan. */
@@ -487,7 +488,7 @@ input:focus-visible { outline-color: #c084fc; }
 
 .admin-panel .status-pending {
   background: rgba(224, 169, 91, .2);
-  color: #ffdda2;
+  color: #f5f3ff;
 }
 
 .admin-panel .role-pill {
@@ -501,12 +502,12 @@ input:focus-visible { outline-color: #c084fc; }
 }
 
 .token-shop-panel .package-card > span {
-  color: #d0c7df;
+  color: #eeeaf5;
   font-size: 11px;
 }
 
 .token-shop-panel .package-card strong small {
-  color: #c4b8d8;
+  color: #eeeaf5;
   font-size: 11px;
 }
 
@@ -516,7 +517,7 @@ input:focus-visible { outline-color: #c084fc; }
 }
 
 .token-shop-panel .bank-details span {
-  color: #c4b8d8;
+  color: #e5e1ee;
   font-size: 11px;
 }
 
@@ -526,7 +527,7 @@ input:focus-visible { outline-color: #c084fc; }
 }
 
 .token-shop-panel .bank-loading {
-  color: #c4b8d8;
+  color: #e5e1ee;
   font-size: 12px;
 }
 
@@ -536,7 +537,7 @@ input:focus-visible { outline-color: #c084fc; }
 }
 
 .token-shop-panel .receipt-upload small {
-  color: #d0c7df;
+  color: #eeeaf5;
   font-size: 11px;
 }
 
@@ -574,7 +575,11 @@ input:focus-visible { outline-color: #c084fc; }
 .receipt-upload-preview img { display: block; width: 100%; max-height: 320px; object-fit: contain; background: #111019; }
 .receipt-upload-preview > div { min-height: 46px; padding: 8px 11px; display: flex; align-items: center; gap: 10px; color: #f5f3ff; font-size: 10px; }
 .receipt-upload-preview > div span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.receipt-upload-preview > div small { color: #b7abc9; }
+.receipt-upload-preview > div small { color: #e5e1ee; }
+
+.receipt-upload small { color: #e5e1ee; }
+.side-label, .site-nav, .site-nav a, .brand-muted { color: #e0dbea; }
+.sidebar .side-link { color: #e5e1ee; }
 .receipt-upload-preview .icon-button { margin-left: auto; }
 
 @media (max-width: 600px) {
