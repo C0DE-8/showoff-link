@@ -51,10 +51,11 @@ body :is(.feature-card, .package-card, .skin-card, .tip-card, .create-card):hove
 .image-prompt-heading small { color: #e5e1ee; font-size: 11px; }
 .image-prompt-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .image-prompt-chip { padding: 8px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: #f5f3ff; background: rgba(255,255,255,.055); font-size: 11px; cursor: pointer; transition: .18s ease; }
-.image-prompt-chip:hover, .image-prompt-chip.active { border-color: #c084fc; color: #fff; background: rgba(192,132,252,.2); }
+.image-prompt-chip:hover, .image-prompt-chip.active { border-color: #d8b4fe; color: #fff; background: rgba(192,132,252,.24); box-shadow: 0 0 0 2px rgba(192,132,252,.12), 0 0 18px rgba(192,132,252,.42); }
 .image-prompt-field { display: grid; gap: 7px; color: #fff !important; font-size: 12px !important; font-weight: 600; }
 .image-prompt-field textarea { width: 100%; padding: 10px 12px; resize: vertical; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: #fff; background: #111019; font: 400 12px/1.5 'DM Sans',sans-serif; }
 .image-prompt-field textarea::placeholder { color: #c4b8d8; }
+.image-prompt-field textarea:not(:placeholder-shown) { border-color: #d8b4fe; box-shadow: 0 0 0 2px rgba(192,132,252,.12), 0 0 18px rgba(192,132,252,.35); }
 .optional-label { color: #e5e1ee; font-size: 10px; font-weight: 400; }
 
 /* Recording controls use the same charcoal surface as the rest of the app. */
@@ -418,7 +419,9 @@ input:focus-visible { outline-color: #c084fc; }
 @keyframes share-image-shimmer { to { background-position-x: -200%; } }
 .share-view-image .share-stage { width: 100%; }
 .share-view-image .share-image { margin: 8px auto 16px; }
-.share-image-prompt { width: fit-content; max-width: min(100%, 720px); margin: 8px auto 14px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.32); border-radius: 999px; color: #fff; background: rgba(20,20,24,.72); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.35); backdrop-filter: blur(10px); }
+.share-image-prompt { width: fit-content; max-width: min(100%, 720px); margin: 8px auto 14px; padding: 8px 14px; border: 1px solid rgba(216,180,254,.82); border-radius: 999px; color: #fff; background: rgba(20,20,24,.72); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.35), 0 0 12px rgba(216,180,254,.62); box-shadow: 0 0 0 2px rgba(192,132,252,.16), 0 0 22px rgba(192,132,252,.58), inset 0 0 16px rgba(192,132,252,.14); backdrop-filter: blur(10px); animation: prompt-glow 2.2s ease-in-out infinite alternate; }
+@keyframes prompt-glow { from { box-shadow: 0 0 0 2px rgba(192,132,252,.12), 0 0 14px rgba(192,132,252,.38), inset 0 0 12px rgba(192,132,252,.1); } to { box-shadow: 0 0 0 3px rgba(216,180,254,.22), 0 0 30px rgba(192,132,252,.72), inset 0 0 20px rgba(192,132,252,.2); } }
+@media (prefers-reduced-motion: reduce) { .share-image-prompt { animation: none; } }
 .share-caption { margin: -4px 0 22px; color: rgba(255,255,255,.86); font-size: 12px; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .share-audio { width: min(100%, 390px); gap: 17px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; }
 .share-audio .audio-play-button { width: 56px; height: 56px; border: 1px solid rgba(255,255,255,.48); background: rgba(255,255,255,.2); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }

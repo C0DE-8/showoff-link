@@ -17,3 +17,7 @@ This repository is an active project. Contributions and improvements can be made
 ## Status
 
 Showoff Link is under active development. More setup instructions and feature documentation will be added as the project grows.
+
+## Latest update
+
+The prompt you select or write will appear with a glowing highlight, making the active prompt easy to spot while you use the app.
