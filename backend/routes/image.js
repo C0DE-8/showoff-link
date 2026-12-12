@@ -250,6 +250,8 @@ router.get('/view-asset/:id', async (req, res) => {
       return res.status(410).json({ error: 'This image has reached its view limit.' });
     }
 
+    // Expose the prompt metadata to browser clients so the frontend can render it.
+    res.setHeader('Access-Control-Expose-Headers', 'X-Skin-Id, X-Image-Prompt, Content-Range, Accept-Ranges, Content-Length');
     if (imageRecord.skin_id) res.setHeader('X-Skin-Id', imageRecord.skin_id);
     if (imageRecord.image_prompt) res.setHeader('X-Image-Prompt', encodeURIComponent(imageRecord.image_prompt));
 
