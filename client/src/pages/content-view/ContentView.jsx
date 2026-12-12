@@ -158,7 +158,10 @@ export default function ContentView({ type }) {
         ) : (
           <>
             {type === 'note' && <blockquote className="share-quote">“{content.note_content}”</blockquote>}
-            {type === 'image' && <>{imagePrompt && <div className="share-image-prompt">#{imagePrompt.replace(/^#+/, '').trim()}</div>}<img className="share-image" src={imageUrl} alt="A photo shared just for you" /></>}
+            {type === 'image' && <>
+              <img className="share-image" src={imageUrl} alt="A photo shared just for you" />
+              {imagePrompt && <div className="share-image-prompt" aria-label="Image prompt">#{imagePrompt.replace(/^#+/, '').trim()}</div>}
+            </>}
             {type === 'voice' && <>
               <AudioPlayer className="share-audio" loadSource={loadVoice} label="A voice hello" showLabel={false} />
             </>}
