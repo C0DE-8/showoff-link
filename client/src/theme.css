@@ -438,6 +438,8 @@ input:focus-visible { outline-color: #c084fc; }
 .share-loading p,.share-error p { max-width: 360px; margin: 0; color: rgba(255,255,255,.85); font-size: 12px; line-height: 1.6; }
 .share-error > svg { color: #fff; font-size: 25px; }
 .share-error h1 { margin: 0; color: #fff; font: 700 22px var(--heading); }
+.share-error { max-width: min(420px, 90vw); overflow-wrap: anywhere; }
+.share-error p { font-size: 15px; text-wrap: pretty; }
 
 .site-music-toggle {
   position: fixed;

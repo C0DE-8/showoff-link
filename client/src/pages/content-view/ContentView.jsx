@@ -22,12 +22,50 @@ function preloadImage(src) {
   })
 }
 
+function explainError(status, type, user) {
+  const item = { image: 'photo', note: 'note', voice: 'voice message' }[type]
+  if (status === 401 || (status === 403 && !user)) {
+    return {
+      title: `Sign in to open this ${item}`,
+      message: 'Use the account you sent it from or the one your friend tagged. After you sign in, we’ll bring you back here.',
+      action: 'Sign in',
+    }
+  }
+  if (status === 403) {
+    const account = user.tagname ? `@${user.tagname}` : 'this account'
+    return {
+      title: 'Try a different account',
+      message: `You’re signed in as ${account}. Only the sender and the friend they tagged can open this ${item}. Switch accounts or ask the sender to check which tag they used.`,
+      action: 'Switch account',
+    }
+  }
+  if (status === 404) {
+    return {
+      title: `We couldn’t find this ${item}`,
+      message: 'Check that you copied the whole link. If the link is correct, ask the sender to share it again.',
+    }
+  }
+  if (status === 410) {
+    return {
+      title: type === 'voice' ? 'No plays left' : 'No views left',
+      message: `This ${item} has reached the limit set by the sender. To ${type === 'voice' ? 'listen to' : 'see'} it again, ask them to send a new link.`,
+    }
+  }
+  return {
+    title: `We couldn’t load this ${item}`,
+    message: 'Check your internet connection and try again. If it still won’t open, try again in a few minutes.',
+    action: 'Try again',
+    retry: true,
+  }
+}
+
 export default function ContentView({ type }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [content, setContent] = useState(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
+  const problem = error && explainError(error.status, type, user)
   const [imageUrl, setImageUrl] = useState('')
   const [skinImage, setSkinImage] = useState('')
   const [imagePrompt, setImagePrompt] = useState('')
@@ -58,7 +96,7 @@ export default function ContentView({ type }) {
 
     const load = async () => {
       setContent(null)
-      setError('')
+      setError(null)
       setImageUrl('')
       setSkinImage('')
       setImagePrompt('')
@@ -85,21 +123,14 @@ export default function ContentView({ type }) {
             const { data } = await audioApi.getVoiceSkin(id)
             await loadSkin(data.skin_id)
           } catch (err) {
-            if ([401, 403].includes(err.response?.status)) throw err
+            if ([401, 403, 404, 410].includes(err.response?.status)) throw err
             // Voice playback remains available when the optional skin is missing.
           }
           if (!cancelled) setContent({ audioId: id })
         }
       } catch (loadError) {
         if (!cancelled) {
-          const status = loadError.response?.status
-          const messages = {
-            401: 'Sign in with the account that sent or received this moment.',
-            403: 'Only the sender and tagged friend can open this moment. Check which account you’re using.',
-            404: 'This moment could not be found.',
-            410: 'This moment has reached its view limit.',
-          }
-          setError({ status, message: messages[status] || loadError.response?.data?.error || 'Could not load this moment. Please try again.' })
+          setError({ status: loadError.response?.status })
         }
       }
     }
@@ -116,7 +147,10 @@ export default function ContentView({ type }) {
   }, [id, type])
 
   const loadVoice = async () => {
-    const result = await audioApi.fetchVoice(content.audioId)
+    const result = await audioApi.fetchVoice(content.audioId).catch(err => {
+      setError({ status: err.cause?.response?.status })
+      throw err
+    })
     if (result.skinId && !skinObjectUrlRef.current) {
       loadSkinAfterPlayback(result.skinId)
     }
@@ -152,16 +186,17 @@ export default function ContentView({ type }) {
       </button>
       <div className="share-vignette" aria-hidden="true" />
       <section className={`share-stage share-stage-${type}`} aria-live="polite">
-        {error ? (
+        {problem ? (
           <div className="share-error">
-            <FiAlertCircle />
-            <h1>{[401, 403].includes(error.status) ? 'Private moment' : 'Moment unavailable'}</h1>
-            <p>{error.message}</p>
-            {[401, 403].includes(error.status) && (
+            <FiAlertCircle aria-hidden="true" />
+            <h1>{problem.title}</h1>
+            <p>{problem.message}</p>
+            {problem.action && (
               <button className="button button-dark" onClick={() => {
+                if (problem.retry) return window.location.reload()
                 if (user) logout()
                 navigate('/login', { state: { moment: window.location.pathname }, replace: true })
-              }}>{user ? 'Switch account' : 'Sign in'}</button>
+              }}>{problem.action}</button>
             )}
           </div>
         ) : !content ? (
