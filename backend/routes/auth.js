@@ -305,4 +305,26 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
-module.exports = { authRouter: router, protect };
+function momentAccess(req, res, row) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (row.recipient_id === null) return 'public';
+
+  const header = req.headers.authorization;
+  const token = header?.startsWith('Bearer ') ? header.slice(7) : req.query.token;
+  let viewer;
+  try {
+    viewer = jwt.verify(token, JWT_SECRET).id;
+  } catch {
+    // Private links opened in a new browser may have no session.
+  }
+  if (!viewer) {
+    res.status(401).json({ error: 'Sign in to open this private moment.' });
+    return null;
+  }
+  if (viewer === row.user_id) return 'sender';
+  if (viewer === row.recipient_id) return 'recipient';
+  res.status(403).json({ error: 'Only the sender and tagged friend can open this moment.' });
+  return null;
+}
+
+module.exports = { authRouter: router, protect, momentAccess };

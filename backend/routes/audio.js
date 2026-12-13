@@ -1,11 +1,9 @@
 const express = require('express');
 const multer = require('multer');
-const { protect } = require('./auth');
-const jwt = require('jsonwebtoken');
+const { protect, momentAccess } = require('./auth');
 const crypto = require('crypto');
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
-const JWT_SECRET = 'your_super_secure_jwt_secret_key_12345ghibs2567rjfhrfhhw';
 const { getPublicSiteUrl } = require('../site-origin');
 
 function detectAudioMime(buffer) {
@@ -39,45 +37,20 @@ router.get('/preview/:id', protect(), async (req, res) => {
 // GET /api/audio/skin/:id — get a share page's skin without consuming a play.
 router.get('/skin/:id', async (req, res) => {
   const pool = req.app.get('pool');
-  let currentUserId = null;
-  let currentViewerTagname = null;
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : req.query.token;
-
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET);
-      currentUserId = decoded.id;
-      currentViewerTagname = decoded.tagname;
-      if (!currentViewerTagname && currentUserId) {
-        const [userRows] = await pool.query('SELECT tagname FROM users WHERE id = ?', [currentUserId]);
-        currentViewerTagname = userRows[0]?.tagname || null;
-      }
-    } catch {
-      // An invalid optional token is treated as an anonymous viewer.
-    }
-  }
-
   try {
     const [rows] = await pool.query(`
-      SELECT vn.recipient_id, recipient.tagname AS intended_recipient_tagname,
+      SELECT vn.user_id, vn.recipient_id,
         COALESCE(
           vn.skin_id,
           (SELECT us.skin_id FROM user_skins us WHERE us.user_id = vn.user_id AND us.is_equipped = true LIMIT 1)
         ) AS skin_id
       FROM voice_notes vn
-      LEFT JOIN users recipient ON recipient.id = vn.recipient_id
       WHERE vn.id = ?
     `, [req.params.id]);
 
     if (!rows.length) return res.status(404).json({ error: 'This recording is unavailable.' });
     const row = rows[0];
-    if (row.recipient_id !== null) {
-      const isAuthorized = String(row.recipient_id) === String(currentUserId)
-        || (row.intended_recipient_tagname && currentViewerTagname
-          && row.intended_recipient_tagname.toLowerCase() === currentViewerTagname.toLowerCase());
-      if (!isAuthorized) return res.status(403).json({ error: 'This recording is private to its recipient.' });
-    }
+    if (!momentAccess(req, res, row)) return;
     return res.json({ skin_id: row.skin_id || null });
   } catch (error) {
     console.error('Voice skin lookup failed:', error);
@@ -188,49 +161,19 @@ router.get('/stream-voice/:id', async (req, res) => {
   const pool = req.app.get('pool');
   const audioId = req.params.id;
 
-  // Extract authentication token from Header OR Query string
-  let currentViewerTagname = null;
-  let currentUserId = null;
-
-  const authHeader = req.headers.authorization;
-  const queryToken = req.query.token;
-  const token = (authHeader && authHeader.startsWith('Bearer '))
-    ? authHeader.split(' ')[1]
-    : queryToken;
-
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET);
-      currentUserId = decoded.id;
-      currentViewerTagname = decoded.tagname;
-
-      // Fallback: Fetch tagname from DB if missing in token payload
-      if (!currentViewerTagname && currentUserId) {
-        const [userCheckRows] = await pool.query('SELECT tagname FROM users WHERE id = ?', [currentUserId]);
-        if (userCheckRows.length > 0) {
-          currentViewerTagname = userCheckRows[0].tagname;
-        }
-      }
-    } catch (e) {
-      console.error('JWT Decode Error:', e.message);
-    }
-  }
-
   try {
     const query = `
       SELECT 
         vn.audio_data, 
         vn.allowed_plays, 
         vn.current_plays, 
-        vn.recipient_id,
+        vn.user_id, vn.recipient_id,
         vn.expired_at,
-        u.tagname AS intended_recipient_tagname,
         COALESCE(
           vn.skin_id,
           (SELECT us.skin_id FROM user_skins us WHERE us.user_id = vn.user_id AND us.is_equipped = true LIMIT 1)
         ) AS skin_id
       FROM voice_notes vn
-      LEFT JOIN users u ON vn.recipient_id = u.id
       WHERE vn.id = ?
     `;
 
@@ -242,22 +185,8 @@ router.get('/stream-voice/:id', async (req, res) => {
 
     const row = rows[0];
 
-    // ==========================================
-    // DEBUGGING LOGS
-    // ==========================================
-    // Identity Verification Rule
-    if (row.recipient_id !== null) {
-      const isAuthorizedById = currentUserId && (row.recipient_id === currentUserId);
-      const isAuthorizedByTag = (
-        row.intended_recipient_tagname &&
-        currentViewerTagname &&
-        row.intended_recipient_tagname.toLowerCase().trim() === currentViewerTagname.toLowerCase().trim()
-      );
-
-      if (!isAuthorizedById && !isAuthorizedByTag) {
-        return res.status(403).json({ error: 'Access denied. This voice note was not intended for your account.' });
-      }
-    }
+    const access = momentAccess(req, res, row);
+    if (!access) return;
 
     const range = req.headers.range;
     const audioBuffer = row.audio_data;
@@ -274,6 +203,8 @@ router.get('/stream-voice/:id', async (req, res) => {
         return res.status(410).json({ error: 'This audio has already self-destructed.' });
       }
 
+    }
+    if (isInitialRequest && access !== 'sender') {
       const [updateResult] = await pool.query(
         `UPDATE voice_notes
          SET expired_at = IF(current_plays + 1 >= allowed_plays, COALESCE(expired_at, CURRENT_TIMESTAMP), expired_at),

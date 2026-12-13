@@ -1,7 +1,6 @@
 const express = require('express');
 const multer = require('multer');
-const { protect } = require('./auth');
-const jwt = require('jsonwebtoken');
+const { protect, momentAccess } = require('./auth');
 const crypto = require('crypto');
 const router = express.Router();
 const path = require('path');
@@ -9,7 +8,6 @@ const fs = require('fs');
 const { getPublicSiteUrl } = require('../site-origin');
 
 
-const JWT_PAYLOAD = 'your_super_secure_jwt_secret_key_12345ghibs2567rjfhrfhhw';
 const uploadsDir = path.join(__dirname, '..', 'uploads');
 
 if (!fs.existsSync(uploadsDir)) {
@@ -192,30 +190,9 @@ router.get('/view-asset/:id', async (req, res) => {
 
   const uploadsDir = path.join(__dirname, '..', 'uploads');
 
-  // 1. Authenticate user via Header or Query Parameter
-  let currentUserId = null;
-  let token = null;
-
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
-  }
-
-  if (token) {
-    try {
-      const JWT_SECRET = JWT_PAYLOAD;
-      const decoded = jwt.verify(token, JWT_SECRET);
-      currentUserId = decoded.id || decoded.userId || decoded.sub;
-    } catch (e) {
-      console.warn("Invalid or expired JWT token provided during asset view.");
-    }
-  }
-
   try {
     const [imageRows] = await pool.query(
-      `SELECT i.image_path, i.file_name, i.allowed_views, i.recipient_id, i.expired_at, i.image_prompt,
+      `SELECT i.image_path, i.file_name, i.allowed_views, i.user_id, i.recipient_id, i.expired_at, i.image_prompt,
         COALESCE(
           i.skin_id,
           (SELECT us.skin_id FROM user_skins us WHERE us.user_id = i.user_id AND us.is_equipped = true LIMIT 1)
@@ -231,12 +208,8 @@ router.get('/view-asset/:id', async (req, res) => {
 
     const imageRecord = imageRows[0];
 
-    // 2. Recipient Restriction Check
-    if (imageRecord.recipient_id !== null) {
-      if (!currentUserId || String(imageRecord.recipient_id) !== String(currentUserId)) {
-        return res.status(403).json({ error: 'Access denied. You are not the authorized reader of this asset.' });
-      }
-    }
+    const access = momentAccess(req, res, imageRecord);
+    if (!access) return;
 
     if (imageRecord.expired_at || imageRecord.allowed_views <= 0) {
       return res.status(410).json({ error: 'This image has reached its view limit.' });
@@ -254,16 +227,18 @@ router.get('/view-asset/:id', async (req, res) => {
       return res.status(404).json({ error: 'Asset structural data file missing from backend nodes.' });
     }
 
-    // Reserve this view atomically and timestamp the first moment the limit is reached.
-    const [viewUpdate] = await pool.query(
-      `UPDATE images
-         SET expired_at = IF(allowed_views <= 1, COALESCE(expired_at, CURRENT_TIMESTAMP), expired_at),
-           allowed_views = allowed_views - 1
-       WHERE id = ? AND allowed_views > 0 AND expired_at IS NULL`,
-      [imageId]
-    );
-    if (viewUpdate.affectedRows === 0) {
-      return res.status(410).json({ error: 'This image has reached its view limit.' });
+    if (access !== 'sender') {
+      // Reserve this view atomically and timestamp the first moment the limit is reached.
+      const [viewUpdate] = await pool.query(
+        `UPDATE images
+           SET expired_at = IF(allowed_views <= 1, COALESCE(expired_at, CURRENT_TIMESTAMP), expired_at),
+             allowed_views = allowed_views - 1
+         WHERE id = ? AND allowed_views > 0 AND expired_at IS NULL`,
+        [imageId]
+      );
+      if (viewUpdate.affectedRows === 0) {
+        return res.status(410).json({ error: 'This image has reached its view limit.' });
+      }
     }
 
     // Expose the prompt metadata to browser clients so the frontend can render it.

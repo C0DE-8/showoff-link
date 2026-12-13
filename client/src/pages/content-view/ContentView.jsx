@@ -25,7 +25,7 @@ function preloadImage(src) {
 export default function ContentView({ type }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const [content, setContent] = useState(null)
   const [error, setError] = useState('')
   const [imageUrl, setImageUrl] = useState('')
@@ -81,23 +81,33 @@ export default function ContentView({ type }) {
           }
           await loadSkin(response.headers['x-skin-id'])
         } else {
-          if (!cancelled) setContent({ audioId: id })
           try {
             const { data } = await audioApi.getVoiceSkin(id)
             await loadSkin(data.skin_id)
-          } catch {
+          } catch (err) {
+            if ([401, 403].includes(err.response?.status)) throw err
             // Voice playback remains available when the optional skin is missing.
           }
+          if (!cancelled) setContent({ audioId: id })
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError.response?.data?.error || 'This link may have expired or is only available to its recipient.')
+          const status = loadError.response?.status
+          const messages = {
+            401: 'Sign in with the account that sent or received this moment.',
+            403: 'Only the sender and tagged friend can open this moment. Check which account you’re using.',
+            404: 'This moment could not be found.',
+            410: 'This moment has reached its view limit.',
+          }
+          setError({ status, message: messages[status] || loadError.response?.data?.error || 'Could not load this moment. Please try again.' })
         }
       }
     }
 
-    load()
+    // Skip the discarded Strict Mode mount before spending a view.
+    const timer = setTimeout(load, 0)
     return () => {
+      clearTimeout(timer)
       cancelled = true
       if (contentObjectUrl) URL.revokeObjectURL(contentObjectUrl)
       if (skinObjectUrl) URL.revokeObjectURL(skinObjectUrl)
@@ -145,8 +155,14 @@ export default function ContentView({ type }) {
         {error ? (
           <div className="share-error">
             <FiAlertCircle />
-            <h1>Moment unavailable</h1>
-            <p>{error}</p>
+            <h1>{[401, 403].includes(error.status) ? 'Private moment' : 'Moment unavailable'}</h1>
+            <p>{error.message}</p>
+            {[401, 403].includes(error.status) && (
+              <button className="button button-dark" onClick={() => {
+                if (user) logout()
+                navigate('/login', { state: { moment: window.location.pathname }, replace: true })
+              }}>{user ? 'Switch account' : 'Sign in'}</button>
+            )}
           </div>
         ) : !content ? (
           type === 'image' ? (

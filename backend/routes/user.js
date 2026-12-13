@@ -180,13 +180,13 @@ router.get('/friends', protect(), async (req, res) => {
       ORDER BY u.tagname ASC
     `, [userId, userId, userId]);
     const [incoming] = await pool.query(`
-      SELECT fr.id, u.full_name, u.tagname, fr.created_at
+      SELECT fr.id, u.id AS user_id, u.full_name, u.tagname, fr.created_at
       FROM friend_requests fr JOIN users u ON u.id = fr.requester_id
       WHERE fr.addressee_id = ? AND fr.status = 'pending'
       ORDER BY fr.created_at DESC
     `, [userId]);
     const [outgoing] = await pool.query(`
-      SELECT fr.id, u.full_name, u.tagname, fr.created_at
+      SELECT fr.id, u.id AS user_id, u.full_name, u.tagname, fr.created_at
       FROM friend_requests fr JOIN users u ON u.id = fr.addressee_id
       WHERE fr.requester_id = ? AND fr.status = 'pending'
       ORDER BY fr.created_at DESC
@@ -200,12 +200,12 @@ router.get('/friends', protect(), async (req, res) => {
 
 // GET /api/user/search — find a user by exact or partial tagname.
 router.get('/search', protect(), async (req, res) => {
-  const query = String(req.query.q || '').replace(/^@/, '').trim().toLowerCase();
+  const query = String(req.query.q || '').trim().replace(/^@/, '').trim().toLowerCase();
   if (query.length < 2) return res.json({ success: true, users: [] });
   try {
     const [users] = await req.app.get('pool').query(
-      'SELECT id, full_name, tagname FROM users WHERE id <> ? AND LOWER(tagname) LIKE ? ORDER BY tagname LIMIT 10',
-      [req.user.id, `%${query}%`]
+      'SELECT id, full_name, tagname FROM users WHERE id <> ? AND LOCATE(?, LOWER(tagname)) > 0 ORDER BY (LOWER(tagname) = ?) DESC, tagname LIMIT 10',
+      [req.user.id, query, query]
     );
     return res.json({ success: true, users });
   } catch (error) {
@@ -218,25 +218,50 @@ router.get('/search', protect(), async (req, res) => {
 router.post('/friend-requests', protect(), async (req, res) => {
   const pool = req.app.get('pool');
   const requesterId = req.user.id;
-  const tagname = String(req.body.tagname || '').replace(/^@/, '').trim().toLowerCase();
+  const tagname = String(req.body.tagname || '').trim().replace(/^@/, '').trim().toLowerCase();
   if (!tagname) return res.status(400).json({ error: 'Enter a tagname first.' });
   try {
     const [targets] = await pool.query('SELECT id, full_name, tagname FROM users WHERE LOWER(tagname) = ?', [tagname]);
     if (!targets.length) return res.status(404).json({ error: `No user found with the tagname @${tagname}.` });
     const target = targets[0];
     if (target.id === requesterId) return res.status(400).json({ error: 'You cannot add yourself as a friend.' });
-    const [existing] = await pool.query(
-      `SELECT id, status, requester_id, addressee_id FROM friend_requests
-       WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
-       LIMIT 1`,
-      [requesterId, target.id, target.id, requesterId]
-    );
-    if (existing.length && existing[0].status === 'accepted') return res.status(409).json({ error: 'You are already friends.' });
-    if (existing.length && existing[0].status === 'pending') return res.status(409).json({ error: existing[0].requester_id === requesterId ? 'Friend request already sent.' : 'This user already sent you a request.' });
-    if (existing.length) {
-      await pool.query('DELETE FROM friend_requests WHERE id = ?', [existing[0].id]);
+    if (req.body.userId && req.body.userId !== target.id) {
+      return res.status(409).json({ error: 'This tag has changed. Search again.' });
     }
-    await pool.query('INSERT INTO friend_requests (id, requester_id, addressee_id, status) VALUES (?, ?, ?, \'pending\')', [crypto.randomUUID(), requesterId, target.id]);
+
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      // Lock both accounts in the same order even for reciprocal requests.
+      const [accounts] = await connection.query(
+        'SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE',
+        [requesterId, target.id]
+      );
+      if (accounts.length !== 2) {
+        await connection.rollback();
+        return res.status(404).json({ error: 'Account no longer available.' });
+      }
+      const [existing] = await connection.query(
+        `SELECT id, status, requester_id FROM friend_requests
+         WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
+         ORDER BY (status = 'accepted') DESC, (status = 'pending') DESC LIMIT 1 FOR UPDATE`,
+        [requesterId, target.id, target.id, requesterId]
+      );
+      const request = existing[0];
+      if (request && request.status !== 'rejected') {
+        await connection.rollback();
+        if (request.status === 'accepted') return res.status(409).json({ error: 'You are already friends.' });
+        return res.status(409).json({ error: request.requester_id === requesterId ? 'Friend request already sent.' : 'This user already sent you a request.' });
+      }
+      if (request) await connection.query('DELETE FROM friend_requests WHERE id = ?', [request.id]);
+      await connection.query('INSERT INTO friend_requests (id, requester_id, addressee_id) VALUES (?, ?, ?)', [crypto.randomUUID(), requesterId, target.id]);
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
     return res.status(201).json({ success: true, message: `Friend request sent to @${target.tagname}.` });
   } catch (error) {
     console.error('Friend request failed:', error);

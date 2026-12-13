@@ -1,11 +1,9 @@
 const express = require('express');
-const { protect } = require('./auth');
-const jwt = require('jsonwebtoken');
+const { protect, momentAccess } = require('./auth');
 const crypto = require('crypto');
 const router = express.Router();
 const { getPublicSiteUrl } = require('../site-origin');
 
-const JWT_SECRET = 'your_super_secure_jwt_secret_key_12345ghibs2567rjfhrfhhw';
 
 // GET /api/note/preview/:id — let the owner preview without consuming a view.
 router.get('/preview/:id', protect(), async (req, res) => {
@@ -134,52 +132,20 @@ router.post('/upload-note', protect(), async (req, res) => {
     return res.status(500).json({ error: 'Data pipeline processing failure.', details: err.message });
   }
 });
-// Make sure to import jwt at the top of your file if it isn't already:
-// const jwt = require('jsonwebtoken');
 
 // GET /api/note/read-note/:id — retrieve a text note for its recipient.
 router.get('/read-note/:id', async (req, res) => {
   const pool = req.app.get('pool');
   const noteId = req.params.id;
 
-  // Extract authentication header context
-  let currentUserTagname = null;
-  const authHeader = req.headers.authorization;
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    try {
-      const token = authHeader.split(' ')[1];
-
-      // 1. Verify the token using your JWT secret (make sure this matches your .env file)
-      const decoded = jwt.verify(token, JWT_SECRET);
-
-      // 2. Try to get the tagname directly from the token payload
-      currentUserTagname = decoded.tagname;
-
-      // 3. Fallback: If the token only has the user's ID, fetch the tagname from the DB
-      if (!currentUserTagname && decoded.id) {
-        const [userCheckRows] = await pool.query('SELECT tagname FROM users WHERE id = ?', [decoded.id]);
-        if (userCheckRows.length > 0) {
-          currentUserTagname = userCheckRows[0].tagname;
-        }
-      }
-
-    } catch (e) {
-      console.error('JWT Decode Error:', e.message);
-      // Allow verification anomalies to simply fall back as anonymous viewers
-    }
-  }
-
   try {
-    // 4. Add the JOIN to the users table to fetch the intended recipient's tagname
     const query = `
       SELECT 
         tn.note_content, 
         tn.allowed_views, 
         tn.current_views, 
-        tn.recipient_id,
+        tn.user_id, tn.recipient_id,
         tn.expired_at,
-        u.tagname AS intended_recipient_tagname,
         ps.image_data AS skin_buffer,
         ps.mime_type AS skin_mime_type
       FROM text_notes tn
@@ -187,7 +153,6 @@ router.get('/read-note/:id', async (req, res) => {
         tn.skin_id,
         (SELECT us.skin_id FROM user_skins us WHERE us.user_id = tn.user_id AND us.is_equipped = true LIMIT 1)
       )
-      LEFT JOIN users u ON tn.recipient_id = u.id
       WHERE tn.id = ?
     `;
 
@@ -196,21 +161,8 @@ router.get('/read-note/:id', async (req, res) => {
 
     const row = rows[0];
 
-    // ==========================================
-    // DEBUGGING LOGS
-    // ==========================================
-    console.log('--- DEBUG INFO ---');
-    console.log('Note ID:', noteId);
-    console.log('Intended Recipient (DB):', row.intended_recipient_tagname);
-    console.log('Current Viewer (Token):', currentUserTagname);
-    console.log('------------------');
-
-    // Identity Verification Rule
-    if (row.recipient_id !== null) {
-      if (row.intended_recipient_tagname !== currentUserTagname) {
-        return res.status(403).json({ error: 'Access denied. You are not the authorized reader of this text container.' });
-      }
-    }
+    const access = momentAccess(req, res, row);
+    if (!access) return;
 
     if (row.expired_at || row.current_views >= row.allowed_views) {
       return res.status(410).json({ error: 'This note has already self-destructed.' });
@@ -223,22 +175,24 @@ router.get('/read-note/:id', async (req, res) => {
       skinImage = `data:${row.skin_mime_type || 'image/jpeg'};base64,${base64Data}`;
     }
 
-    const [viewUpdate] = await pool.query(
-      `UPDATE text_notes
-         SET expired_at = IF(current_views + 1 >= allowed_views, COALESCE(expired_at, CURRENT_TIMESTAMP), expired_at),
-           current_views = current_views + 1
-       WHERE id = ? AND current_views < allowed_views AND expired_at IS NULL`,
-      [noteId]
-    );
-    if (!viewUpdate.affectedRows) {
-      return res.status(410).json({ error: 'This note has already self-destructed.' });
+    if (access !== 'sender') {
+      const [viewUpdate] = await pool.query(
+        `UPDATE text_notes
+           SET expired_at = IF(current_views + 1 >= allowed_views, COALESCE(expired_at, CURRENT_TIMESTAMP), expired_at),
+             current_views = current_views + 1
+         WHERE id = ? AND current_views < allowed_views AND expired_at IS NULL`,
+        [noteId]
+      );
+      if (!viewUpdate.affectedRows) {
+        return res.status(410).json({ error: 'This note has already self-destructed.' });
+      }
     }
 
     // Direct JSON response payload dispatching down text-channel streams
     return res.json({
       note_content: row.note_content,
       allowed_views: row.allowed_views,
-      current_views: row.current_views + 1,
+      current_views: access === 'sender' ? row.current_views : row.current_views + 1,
       skin_image: skinImage
     });
 

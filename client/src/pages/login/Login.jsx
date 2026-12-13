@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { FiArrowLeft, FiArrowRight, FiEye, FiEyeOff, FiStar } from 'react-icons/fi'
 import { useAuth } from '../../context/AuthContext'
 import * as authApi from '../../api/auth'
 
 export default function Login() {
   const { user, login } = useAuth(); const navigate = useNavigate()
+  const moment = useLocation().state?.moment
+  const destination = role => /^\/(image|note|voice)\/[a-zA-Z0-9_-]+$/.test(moment)
+    ? moment : role === 'admin' ? '/admin' : '/dashboard'
   const [form, setForm] = useState({ identifier: '', password: '' }); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [show, setShow] = useState(false); const [forgot, setForgot] = useState(false); const [notice, setNotice] = useState('')
-  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />
-  const submit = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const logged = await login(form.identifier, form.password); navigate(logged.role === 'admin' ? '/admin' : '/dashboard') } catch (err) { setError(err.response?.data?.error || 'We couldn’t sign you in. Please try again.') } finally { setBusy(false) } }
+  if (user) return <Navigate to={destination(user.role)} replace />
+  const submit = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const logged = await login(form.identifier, form.password); navigate(destination(logged.role), { replace: true }) } catch (err) { setError(err.response?.data?.error || 'We couldn’t sign you in. Please try again.') } finally { setBusy(false) } }
   const sendReset = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const { data } = await authApi.requestPasswordReset({ email: form.identifier }); setNotice(data.message || 'If an account exists, reset instructions are on their way.') } catch (err) { setError(err.response?.data?.error || 'Unable to send reset instructions.') } finally { setBusy(false) } }
   return <main className="auth-page"><Link to="/" className="back-link"><FiArrowLeft /> Back to home</Link><div className="auth-card"><div className="auth-intro"><span className="auth-mark"><FiStar /></span><div className="section-kicker">YOUR MOMENTS ARE WAITING</div><h1>{forgot ? 'Let’s get you back in.' : 'Good to see you.'}</h1><p>{forgot ? 'We’ll send a reset code to the email on your account.' : 'Sign in to pick up right where you left off.'}</p></div>{notice ? <div className="success-message">{notice} <button onClick={() => { setNotice(''); setForgot(false) }}>Return to sign in</button></div> : <form onSubmit={forgot ? sendReset : submit} className="auth-form">{error && <div className="form-error">{error}</div>}<label>Email or full name<input autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} placeholder="you@example.com" required /></label>{!forgot && <label>Password<div className="password-field"><input autoComplete="current-password" type={show ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Enter your password" required /><button type="button" onClick={() => setShow(!show)} aria-label="Toggle password">{show ? <FiEyeOff /> : <FiEye />}</button></div></label>}<button disabled={busy} className="button button-dark auth-submit" type="submit">{busy ? 'Please wait…' : forgot ? 'Send reset code' : 'Sign in'} <FiArrowRight /></button>{!forgot && <button type="button" className="forgot-link" onClick={() => setForgot(true)}>Forgot your password?</button>}{forgot && <button type="button" className="forgot-link" onClick={() => setForgot(false)}>Back to sign in</button>}</form>}<div className="auth-switch">New to Showoff Links? <Link to="/register">Create an account</Link></div></div><div className="auth-aside">A more personal way to say what matters.</div></main>
 }
