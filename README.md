@@ -21,3 +21,5 @@ Showoff Link is under active development. More setup instructions and feature do
 ## Latest update
 
 The prompt you select or write will appear with a glowing highlight, making the active prompt easy to spot while you use the app.
+
+## update to knw 
