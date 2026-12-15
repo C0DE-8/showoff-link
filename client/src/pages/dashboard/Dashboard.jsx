@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowUpRight, FiGift, FiImage, FiMic, FiSettings, FiShoppingBag, FiType, FiZap } from 'react-icons/fi'
@@ -6,6 +7,7 @@ import * as userApi from '../../api/user'
 
 export default function Dashboard() {
   const { user } = useAuth()
+  const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState(user)
   const [error, setError] = useState('')
 
@@ -13,12 +15,14 @@ export default function Dashboard() {
     userApi.getProfile()
       .then(({ data }) => setProfile(data.profile))
       .catch(() => setError('Your profile could not be refreshed.'))
+      .finally(() => setLoading(false))
   }, [])
 
   const firstName = profile?.full_name?.split(' ')[0] || 'friend'
 
   return (
     <div className="dashboard-home">
+      {loading && <BrandLoader label="Refreshing your dashboard…" />}
       <header className="dashboard-greeting">
         <div>
           <div className="section-kicker">YOUR SPACE</div>

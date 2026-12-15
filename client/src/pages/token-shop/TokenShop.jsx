@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useState } from 'react'
 import { FiCheck, FiCopy, FiCreditCard, FiImage, FiUpload, FiX, FiZap } from 'react-icons/fi'
 import { paymentDetails, submitTopup } from '../../api/shop'
@@ -20,6 +21,7 @@ function readFileAsDataUrl(file) {
 }
 
 export default function TokenShop() {
+  const [loading, setLoading] = useState(true)
   const [bank, setBank] = useState(null)
   const [selected, setSelected] = useState(packages[0])
   const [receiptFile, setReceiptFile] = useState(null)
@@ -33,6 +35,7 @@ export default function TokenShop() {
     paymentDetails()
       .then(({ data }) => setBank(data.data))
       .catch((requestError) => setError(requestError.response?.data?.error || 'Payment account details are unavailable right now.'))
+      .finally(() => setLoading(false))
   }, [])
 
   const copy = async (value) => {
@@ -105,7 +108,7 @@ export default function TokenShop() {
   }
 
   return (
-    <section className="form-panel token-shop-panel">
+    <section className="form-panel token-shop-panel">{busy && <BrandLoader modal label="Submitting your receipt…" />}
       <div className="form-page-heading">
         <span className="create-icon"><FiZap /></span>
         <div>
@@ -142,7 +145,7 @@ export default function TokenShop() {
               <strong>{bank.account_number}<button type="button" className="copy-button" onClick={() => copy(bank.account_number)} aria-label="Copy account number">{copied ? <FiCheck /> : <FiCopy />}</button></strong>
             </div>
           </div>
-        ) : <p className="bank-loading">Payment details will appear here when configured by the admin.</p>}
+        ) : loading ? <BrandLoader label="Loading payment details…" /> : <p className="bank-loading">Payment details will appear here when configured by the admin.</p>}
       </div>
       <form className="workspace-form narrow-form" onSubmit={submit}>
         <label htmlFor="topup-receipt">Payment receipt</label>

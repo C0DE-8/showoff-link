@@ -1,0 +1,72 @@
+.auth-intro .auth-logo {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin: -8px auto 14px;
+  filter: drop-shadow(0 6px 14px #9b42ff44);
+}
+dialog.request-loader {
+  margin: auto;
+  padding: 0;
+  background: transparent;
+  color: white;
+  border: none;
+  overflow: visible;
+  outline: none;
+}
+.request-loader::backdrop {
+  background: radial-gradient(ellipse at center, #33195ae8, #100d1af5 80%);
+  backdrop-filter: blur(12px);
+}
+.brand-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: 600 13px/1.5 var(--heading);
+  color: inherit;
+}
+.request-loader .brand-loader, .loading-screen .brand-loader, .share-loading .brand-loader {
+  flex-direction: column;
+  gap: 30px;
+  font-size: 16px;
+  color: #faf5ff;
+}
+.loader-orbit {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+}
+.request-loader .loader-orbit, .loading-screen .loader-orbit, .share-loading .loader-orbit {
+  width: min(144px, 40vw, 40vh);
+}
+.loader-orbit img {
+  display: block;
+  width: 76%;
+  height: auto;
+  filter: drop-shadow(0 5px 14px #a94bff80);
+}
+.loader-orbit::before, .loader-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.loader-orbit::before {
+  background: conic-gradient(transparent 8%, #9147ff 35%, #fff 42%, transparent 43% 64%, #e1afff 92%, transparent 93%);
+  mask: radial-gradient(closest-side, transparent calc(100% - 3px), black calc(100% - 2px));
+}
+.loader-orbit::after { border: 1px solid #c295ff55; inset: -6% }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-intro .auth-logo, .request-loader[open] .brand-loader { animation: logo-in .36s cubic-bezier(.2,.85,.3,1.2) }
+  .loader-orbit::before { animation: loop-link 1.25s linear infinite }
+  .loader-orbit::after { animation: link-wave 1.6s ease-out infinite }
+  .loader-orbit img { animation: link-float 1.6s ease-in-out infinite }
+}
+@keyframes logo-in { from { transform: scale(.72) translateY(12px); opacity: .35 } }
+@keyframes loop-link { to { transform: rotate(360deg) } }
+@keyframes link-wave { from { transform: scale(.87) } to { transform: scale(1.18); opacity: 0 } }
+@keyframes link-float { 50% { transform: translateY(-5%) rotate(-7deg) } }

@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FiArrowUpRight, FiClock, FiCopy, FiEye, FiImage, FiMic, FiRefreshCw, FiType, FiX, FiStar, FiTrash2 } from 'react-icons/fi'
 import * as userApi from '../../api/user'
@@ -80,7 +81,7 @@ export default function MyLinks() {
     <div className="form-page-heading"><span className="create-icon"><FiClock /></span><div><div className="section-kicker">YOUR SHARED MOMENTS</div><h2>My links</h2><p>Keep an eye on what’s still open and how many views are left.</p></div><button className="icon-button links-refresh" onClick={load} aria-label="Refresh links" title="Refresh links"><FiRefreshCw /></button></div>
     <div className="links-summary"><span><strong>{links.length}</strong> total links</span><span><i className="active-dot"/><strong>{activeCount}</strong> still active</span></div>
     <div className="links-filters" role="tablist" aria-label="Filter links">{[['all','All links'],['active','Active'],['ended','Ended']].map(([key,label])=><button role="tab" aria-selected={filter===key} className={filter===key?'filter-chip filter-chip-active':'filter-chip'} onClick={()=>setFilter(key)} key={key}>{label}</button>)}</div>
-    {loading ? <div className="table-loading"><span className="spinner"/> Loading your links…</div> : visibleLinks.length === 0 ? <div className="links-empty"><span className="empty-mark"><FiStar /></span><strong>{filter==='all'?'Your first link starts here.':'No links in this view.'}</strong><span>{filter==='all'?'Create a note, photo or voice message and it will appear here.':'Try another filter or create a new moment.'}</span></div> : <div className="link-history-list">{visibleLinks.map((link) => {
+    {loading ? <div className="table-loading"><BrandLoader label="Loading your links…" /></div> : visibleLinks.length === 0 ? <div className="links-empty"><span className="empty-mark"><FiStar /></span><strong>{filter==='all'?'Your first link starts here.':'No links in this view.'}</strong><span>{filter==='all'?'Create a note, photo or voice message and it will appear here.':'Try another filter or create a new moment.'}</span></div> : <div className="link-history-list">{visibleLinks.map((link) => {
       const Icon = icons[link.content_type] || FiType
       const hasTotal = link.views_allowed !== null && link.views_allowed !== undefined
       const progress = hasTotal ? Math.min(100, (Number(link.views_used) / Math.max(1, Number(link.views_allowed))) * 100) : null
@@ -94,7 +95,7 @@ export default function MyLinks() {
       <section className="preview-modal" role="dialog" aria-modal="true" aria-labelledby="link-preview-title">
         <header className="preview-modal-head"><div><span className="section-kicker">YOUR PRIVATE PREVIEW</span><h2 id="link-preview-title">{preview.link.label || `${preview.link.content_type} message`}</h2></div><button className="icon-button" onClick={closePreview} aria-label="Close preview"><FiX /></button></header>
         <div className="preview-modal-body">
-          {preview.loading ? <div className="preview-loading"><span className="spinner" /> Loading preview…</div> : preview.error ? <div className="preview-error" role="alert">{preview.error}</div> : preview.link.content_type === 'note' ? <div className="preview-note">{preview.content.note_content}</div> : preview.link.content_type === 'image' ? <img className="preview-image" src={preview.content.url} alt="Your shared image preview" /> : <AudioPlayer className="preview-audio" src={preview.content.url} label="Listen to your voice message" />}
+          {preview.loading ? <div className="preview-loading"><BrandLoader label="Loading preview…" /></div> : preview.error ? <div className="preview-error" role="alert">{preview.error}</div> : preview.link.content_type === 'note' ? <div className="preview-note">{preview.content.note_content}</div> : preview.link.content_type === 'image' ? <img className="preview-image" src={preview.content.url} alt="Your shared image preview" /> : <AudioPlayer className="preview-audio" src={preview.content.url} label="Listen to your voice message" />}
         </div>
         <footer className="preview-modal-foot"><span>This private preview does not use a recipient view or play.</span><button className="button button-quiet" onClick={closePreview}>Close</button></footer>
       </section>

@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useState } from 'react'
 import { FiCheck, FiSave, FiSearch, FiUser, FiUserPlus, FiX } from 'react-icons/fi'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +13,7 @@ export default function Profile() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadingFriends, setLoadingFriends] = useState(true)
   const [friends, setFriends] = useState({ friends: [], incoming: [], outgoing: [] })
   const [friendQuery, setFriendQuery] = useState('')
   const [search, setSearch] = useState(null)
@@ -24,7 +26,7 @@ export default function Profile() {
 
   useEffect(() => {
     userApi.getProfile().then(({ data }) => { setProfile(data.profile); setTag(data.profile.tagname || '') }).catch(() => setError('Could not load your profile.'))
-    loadFriends()
+    loadFriends().finally(() => setLoadingFriends(false))
   }, [])
 
   const save = async (event) => {
@@ -80,7 +82,7 @@ export default function Profile() {
     </button>
   }
 
-  return <section className="form-panel wide-panel">
+  return <section className="form-panel wide-panel">{loadingFriends && <BrandLoader label="Loading friends…" />}{busy && <BrandLoader modal label="Saving your profile…" />}
     <div className="form-page-heading"><span className="create-icon"><FiUser /></span><div><div className="section-kicker">YOUR ACCOUNT</div><h2>Profile & settings</h2><p>Make your public tag feel like you.</p></div></div>
     {message && <div className="success-message" role="status">{message}</div>}{error && <div className="form-error" role="alert">{error}</div>}
     <div className="profile-summary"><div className="avatar profile-avatar">{profile?.full_name?.[0] || 'S'}</div><div><strong>{profile?.full_name}</strong><span>{profile?.email}</span></div><span className="status-pill status-good"><i/>Verified</span></div>
@@ -97,7 +99,7 @@ export default function Profile() {
           placeholder="Search by @tagname" aria-label="Search users by tagname" />
       </div>
       <div role="status">
-        {(friendBusy || feedback) && <p className="friends-empty">{friendBusy ? 'Updating…' : feedback}</p>}
+        {(friendBusy || feedback) && <p className="friends-empty">{friendBusy ? <BrandLoader label="Updating…" /> : feedback}</p>}
         {query.length === 1 && <p className="friends-empty">Enter at least two characters.</p>}
         {query.length >= 2 && !results?.length && <p className="friends-empty">
           {!results ? 'Searching…' : search.failed ? 'Search failed. Try again.' : 'No matching tags.'}

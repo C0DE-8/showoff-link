@@ -1,3 +1,4 @@
+import BrandLoader from './components/ui/BrandLoader'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import SiteLayout from './components/layout/SiteLayout'
@@ -27,7 +28,7 @@ import './friends.css'
 
 function Protected({ children, admin = false }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="loading-screen"><span className="spinner" />Loading your workspace</div>
+  if (loading) return <div className="loading-screen"><BrandLoader label="Loading your workspace" /></div>
   if (!user) return <Navigate to="/login" replace />
   if (admin && user.role !== 'admin') return <Navigate to="/dashboard" replace />
   return children

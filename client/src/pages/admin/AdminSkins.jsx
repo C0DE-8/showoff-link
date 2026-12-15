@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useState } from 'react'
 import { FiEdit2, FiImage, FiTrash2 } from 'react-icons/fi'
 import { getSkins } from '../../api/skin'
@@ -88,7 +89,7 @@ export default function AdminSkins() {
       {error && <div className="form-error" role="alert">{error}</div>}
       {message && <div className="success-message admin-success" role="status">{message}</div>}
       {loading ? (
-        <div className="table-loading"><span className="spinner" /> Loading skins…</div>
+        <div className="table-loading"><BrandLoader label="Loading skins…" /></div>
       ) : skins.length === 0 ? (
         <div className="empty-state"><strong>No platform skins yet.</strong></div>
       ) : (

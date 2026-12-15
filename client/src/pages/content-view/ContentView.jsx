@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { FiAlertCircle, FiArrowLeft } from 'react-icons/fi'
@@ -206,9 +207,9 @@ export default function ContentView({ type }) {
           type === 'image' ? (
             <div className="share-image-loading" role="status" aria-label="Loading image">
               <span className="share-image-skeleton" aria-hidden="true" />
-              <span className="share-image-loading-text">Loading image…</span>
+              <span className="share-image-loading-text"><BrandLoader label="Loading image…" /></span>
             </div>
-          ) : <div className="share-loading"><span className="spinner" /><p>Opening something made for you…</p></div>
+          ) : <div className="share-loading"><BrandLoader label="Opening something made for you…" /></div>
         ) : (
           <>
             {type === 'note' && <blockquote className="share-quote">“{content.note_content}”</blockquote>}
