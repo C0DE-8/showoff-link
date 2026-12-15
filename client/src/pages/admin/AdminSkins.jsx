@@ -85,8 +85,8 @@ export default function AdminSkins() {
         </div>
         <span className="feature-icon"><FiImage /></span>
       </div>
-      {error && <div className="form-error">{error}</div>}
-      {message && <div className="success-message admin-success">{message}</div>}
+      {error && <div className="form-error" role="alert">{error}</div>}
+      {message && <div className="success-message admin-success" role="status">{message}</div>}
       {loading ? (
         <div className="table-loading"><span className="spinner" /> Loading skins…</div>
       ) : skins.length === 0 ? (

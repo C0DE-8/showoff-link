@@ -114,7 +114,7 @@ export default function TokenShop() {
           <p>Choose a pack, make the transfer and upload your receipt.</p>
         </div>
       </div>
-      {message && <div className="success-message">{message}</div>}
+      {message && <div className="success-message" role="status">{message}</div>}
       {error && <div className="form-error" role="alert">{error}</div>}
       <div className="package-grid">
         {packages.map((item) => (

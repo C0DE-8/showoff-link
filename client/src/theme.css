@@ -658,3 +658,96 @@ input:focus-visible { outline-color: #c084fc; }
   .share-audio .audio-play-button { width: 50px; height: 50px; }
   .share-signoff { margin-top: 26px; }
 }
+
+img.brand-mark, img.mini-brand {
+  background: transparent;
+  border-radius: 0;
+  object-fit: contain;
+  flex: none;
+}
+.site-header img.brand-mark { width: 38px; height: 38px }
+.brand .brand-muted { color: #d9bcff }
+
+.account-edit {
+  width: min(390px, 92vw);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #58446f;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #30233f, #1d1c25 60%);
+  color: var(--ink);
+  box-shadow: 0 24px 90px #0008;
+  overflow-wrap: anywhere;
+}
+.account-edit::backdrop { background: #100c1bbd; backdrop-filter: blur(6px) }
+.account-edit h2 { margin: 12px 0 4px; font: 700 20px var(--heading) }
+.account-edit p, .glass-dialog p { color: #d6cbe5; font-size: 13px }
+.account-edit label { display: block; margin: 22px 0 12px; font-size: 13px }
+.account-edit input {
+  display: block; width: 100%; padding: 12px; margin-top: 8px;
+  background: #15131b; color: white; border: 1px solid #665377; border-radius: 10px;
+}
+.account-edit input:focus { outline: 2px solid var(--purple) }
+.account-edit .dialog-actions { margin-top: 20px }
+
+.glass-toast, .form-error, .success-message {
+  --signal: #c99aff;
+  background: linear-gradient(110deg, #352947, #22202c);
+  color: #faf7ff;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  border: 1px solid #ffffff24;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.toast-success, .success-message { --signal: #76e6bb }
+.toast-error, .form-error { --signal: #ff96ab }
+.form-error, .success-message {
+  position: relative;
+  padding-left: 46px;
+  border-left: 3px solid var(--signal);
+}
+.form-error::before, .success-message::before {
+  content: "!";
+  position: absolute; left: 13px; top: 12px;
+  width: 20px; height: 20px; border-radius: 50%;
+  text-align: center; font: bold 14px/20px system-ui;
+  color: #191621; background: var(--signal);
+}
+.success-message::before { content: "✓" }
+.success-message a, .success-message button { color: #dfbfff; font-size: inherit }
+.toast-stack .glass-toast .toast-icon { font-size: 22px; color: var(--signal) }
+.glass-toast > button { width: 32px; height: 32px; color: #ede3ff; background: #ffffff12 }
+.glass-toast > button:hover { background: #ffffff25 }
+.glass-toast { position: relative; overflow: hidden }
+.glass-toast::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 2px;
+  background: var(--signal); transform-origin: left;
+  animation: toast-life var(--lifetime) linear forwards; animation-play-state: var(--play);
+}
+@keyframes toast-life { to { transform: scaleX(0) } }
+@media (prefers-reduced-motion: reduce) {
+  .glass-toast { animation: none }
+  .glass-toast::after { display: none }
+}
+
+.toast-stack .glass-toast .toast-icon {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-toast { animation: notice-arrive .38s cubic-bezier(.2,.8,.24,1.18) }
+  .glass-toast.leaving { animation: notice-exit .18s ease-in forwards }
+  .glass-toast .toast-icon, .form-error::before, .success-message::before {
+    animation: badge-pop .35s .07s cubic-bezier(.2,.8,.26,1.5) backwards;
+  }
+  .account-edit[open], .glass-dialog { animation: notice-arrive .26s ease-out }
+  .brand-mark { transition: transform .38s cubic-bezier(.2,.8,.26,1.5) }
+  .brand:hover .brand-mark, .brand:focus-visible .brand-mark { transform: translateY(-2px) rotate(-9deg) scale(1.12) }
+}
+@keyframes notice-arrive { from { opacity: 0; transform: translateY(-14px) scale(.94) } }
+@keyframes notice-exit { to { opacity: 0; transform: translateX(24px) scale(.97) } }
+@keyframes badge-pop { from { transform: scale(.4) rotate(-20deg); opacity: 0 } }

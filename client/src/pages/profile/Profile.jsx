@@ -82,7 +82,7 @@ export default function Profile() {
 
   return <section className="form-panel wide-panel">
     <div className="form-page-heading"><span className="create-icon"><FiUser /></span><div><div className="section-kicker">YOUR ACCOUNT</div><h2>Profile & settings</h2><p>Make your public tag feel like you.</p></div></div>
-    {message && <div className="success-message">{message}</div>}{error && <div className="form-error">{error}</div>}
+    {message && <div className="success-message" role="status">{message}</div>}{error && <div className="form-error" role="alert">{error}</div>}
     <div className="profile-summary"><div className="avatar profile-avatar">{profile?.full_name?.[0] || 'S'}</div><div><strong>{profile?.full_name}</strong><span>{profile?.email}</span></div><span className="status-pill status-good"><i/>Verified</span></div>
     <form className="workspace-form narrow-form" onSubmit={save}><label>Public tag<input value={tag} onChange={e => setTag(e.target.value.replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, ''))} minLength="3" required/><small>Friends can use this tag to find you and send private moments.</small></label><button className="button button-dark" disabled={busy}><FiSave />{busy ? 'Saving…' : 'Save changes'}<FiCheck /></button></form>
     <section className="friends-section">
