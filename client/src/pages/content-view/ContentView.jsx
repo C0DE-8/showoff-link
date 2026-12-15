@@ -34,8 +34,8 @@ function explainError(status, type, user) {
   if (status === 403) {
     const account = user.tagname ? `@${user.tagname}` : 'this account'
     return {
-      title: 'Try a different account',
-      message: `You’re signed in as ${account}. Only the sender and the friend they tagged can open this ${item}. Switch accounts or ask the sender to check which tag they used.`,
+      title: 'We couldn’t confirm access',
+      message: `You’re signed in as ${account}. If you created this ${item}, open My Links to check its status. If someone shared it with you, make sure they tagged this account.`,
       action: 'Switch account',
     }
   }
@@ -191,6 +191,9 @@ export default function ContentView({ type }) {
             <FiAlertCircle aria-hidden="true" />
             <h1>{problem.title}</h1>
             <p>{problem.message}</p>
+            {error.status === 403 && user && (
+              <button className="button button-dark" onClick={() => navigate('/links')}>My Links</button>
+            )}
             {problem.action && (
               <button className="button button-dark" onClick={() => {
                 if (problem.retry) return window.location.reload()
