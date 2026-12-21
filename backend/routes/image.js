@@ -69,11 +69,7 @@ router.post('/upload-asset', protect(), upload.single('graphicAsset'), async (re
   }
   if (allowedViews < 1) allowedViews = 1;
 
-  const recipientTagname = req.body.recipient_tagname;
-  if (!recipientTagname || !recipientTagname.trim()) {
-    if (req.file) fs.unlinkSync(req.file.path);
-    return res.status(400).json({ error: 'Choose an accepted friend before sending a private moment.' });
-  }
+  const recipientTagname = typeof req.body.recipient_tagname === 'string' ? req.body.recipient_tagname.trim() : '';
   let connection;
   let transactionStarted = false;
 
@@ -88,7 +84,7 @@ router.post('/upload-asset', protect(), upload.single('graphicAsset'), async (re
 
     // Handle optional recipient resolution
     let recipientId = null;
-    if (recipientTagname && recipientTagname.trim() !== "") {
+    if (recipientTagname) {
       const cleanTag = recipientTagname.toLowerCase().trim();
       const [recipientRows] = await connection.query('SELECT id FROM users WHERE tagname = ?', [cleanTag]);
       

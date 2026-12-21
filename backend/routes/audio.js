@@ -70,8 +70,7 @@ router.post('/upload-voice', protect(), upload.single('audio'), async (req, res)
   if (allowedPlays > 20) return res.status(400).json({ error: 'Maximum play ceiling cannot exceed 20 views.' });
   if (allowedPlays < 1) allowedPlays = 1;
 
-  const recipientTagname = req.body.recipient_tagname;
-  if (!recipientTagname || !recipientTagname.trim()) return res.status(400).json({ error: 'Choose an accepted friend before sending a private moment.' });
+  const recipientTagname = typeof req.body.recipient_tagname === 'string' ? req.body.recipient_tagname.trim() : '';
 
   try {
     if (!req.file) return res.status(400).json({ error: 'No audio chunks captured.' });
@@ -81,7 +80,7 @@ router.post('/upload-voice', protect(), upload.single('audio'), async (req, res)
     transactionStarted = true;
 
     let recipientId = null;
-    if (recipientTagname && recipientTagname.trim() !== "") {
+    if (recipientTagname) {
       const cleanTag = recipientTagname.toLowerCase().trim();
       const [recipientRows] = await connection.query('SELECT id FROM users WHERE tagname = ?', [cleanTag]);
       

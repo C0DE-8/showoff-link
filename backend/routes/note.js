@@ -24,7 +24,8 @@ router.get('/preview/:id', protect(), async (req, res) => {
 router.post('/upload-note', protect(), async (req, res) => {
   const pool = req.app.get('pool');
   let connection;
-  const { note_content, allowed_views, recipient_tagname } = req.body;
+  const { note_content, allowed_views } = req.body;
+  const recipientTagname = typeof req.body.recipient_tagname === 'string' ? req.body.recipient_tagname.trim() : '';
   const userId = req.user.id; // Decoded dynamically via protect middleware framework
   const TOKEN_COST = 1;
 
@@ -34,10 +35,6 @@ router.post('/upload-note', protect(), async (req, res) => {
     return res.status(400).json({ error: 'Maximum viewing ceiling cannot exceed 20 views.' });
   }
   if (allowedViews < 1) allowedViews = 1;
-  if (!recipient_tagname || !recipient_tagname.trim()) {
-    return res.status(400).json({ error: 'Choose an accepted friend before sending a private moment.' });
-  }
-
   try {
     if (!note_content || note_content.trim() === "") {
       return res.status(400).json({ error: 'Note content cannot be empty.' });
@@ -49,9 +46,9 @@ router.post('/upload-note', protect(), async (req, res) => {
 
     // Handle optional recipient resolution logic
     let recipientId = null;
-    if (recipient_tagname && recipient_tagname.trim() !== "") {
+    if (recipientTagname) {
       // FIX: Strip '@' symbol if they typed it, and lowercase the input
-      const cleanTag = recipient_tagname.replace(/^@/, '').toLowerCase().trim();
+      const cleanTag = recipientTagname.replace(/^@/, '').toLowerCase().trim()
 
       // FIX: Use LOWER(tagname) so it matches regardless of capital letters in the database
       const [recipientRows] = await connection.query('SELECT id FROM users WHERE LOWER(tagname) = ?', [cleanTag]);
@@ -59,7 +56,7 @@ router.post('/upload-note', protect(), async (req, res) => {
       if (recipientRows.length === 0) {
         await connection.rollback();
         connection.release();
-        return res.status(444).json({ error: `No active profile found matching tagname @${recipient_tagname.replace(/^@/, '')}` });
+        return res.status(444).json({ error: `No active profile found matching tagname @${recipientTagname.replace(/^@/, '')}` });
       }
       recipientId = recipientRows[0].id;
 
