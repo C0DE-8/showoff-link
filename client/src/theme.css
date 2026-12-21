@@ -94,6 +94,12 @@ body :is(.feature-card, .package-card, .skin-card, .tip-card, .create-card):hove
 }
 
 .button-dark:hover { background: #d8b4fe; color: #17131d; }
+.button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+  box-shadow: none;
+}
+.button-dark:disabled:hover { background: #c084fc; color: #17131d; }
 .button-light { background: #f5f3ff; color: #17131d; }
 .button-light:hover { background: #fff; color: #17131d; }
 .button-quiet, .icon-button { color: #ded5eb; }
