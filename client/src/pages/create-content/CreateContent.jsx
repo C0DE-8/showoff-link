@@ -1,4 +1,3 @@
-import BrandLoader from '../../components/ui/BrandLoader'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FiArrowLeft, FiArrowUpRight, FiImage, FiMic, FiType, FiCopy, FiCheck, FiStar, FiShuffle } from 'react-icons/fi'
@@ -64,6 +63,9 @@ function CreateContentForm({ type }) {
   const [copied, setCopied] = useState(false)
   const [imagePreview, setImagePreview] = useState('')
   const [imagePrompt, setImagePrompt] = useState('')
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [draggingImage, setDraggingImage] = useState(false)
+  const [removedImage, setRemovedImage] = useState(null)
   const { showToast } = useToast()
   useEffect(() => {
     userApi
@@ -159,8 +161,7 @@ function CreateContentForm({ type }) {
     }
   }
   const stopRecord = () => recorder.current?.stop()
-  const chooseImage = (event) => {
-    const selected = event.target.files?.[0]
+  const selectImage = (selected) => {
     if (!selected) return
     if (selected.size > 10 * 1024 * 1024) {
       setError('Choose an image smaller than 10 MB.')
@@ -171,6 +172,14 @@ function CreateContentForm({ type }) {
     if (imagePreview) URL.revokeObjectURL(imagePreview)
     setFile(selected)
     setImagePreview(URL.createObjectURL(selected))
+    setRemovedImage(null)
+  }
+  const chooseImage = (event) => selectImage(event.target.files?.[0])
+  const removeImage = () => {
+    if (!file) return
+    setRemovedImage({ file, preview: imagePreview })
+    setFile(null)
+    setImagePreview('')
   }
   const submit = async (event) => {
     event.preventDefault()
@@ -188,6 +197,7 @@ function CreateContentForm({ type }) {
     }
 
     setBusy(true)
+    setUploadProgress(0)
     setError('')
     try {
       let result
@@ -203,7 +213,7 @@ function CreateContentForm({ type }) {
         if (recipient) form.append('recipient_tagname', recipient)
         form.append(type === 'image' ? 'allowed_views' : 'allowed_plays', String(limit))
         if (type === 'image' && imagePrompt.trim()) form.append('image_prompt', imagePrompt.trim())
-        result = type === 'image' ? await imageApi.uploadImage(form) : await audioApi.uploadVoice(form)
+        result = type === 'image' ? await imageApi.uploadImage(form, setUploadProgress) : await audioApi.uploadVoice(form)
       }
 
       const returnedUrl = result.data?.shareableUrl
@@ -261,6 +271,7 @@ function CreateContentForm({ type }) {
               setNote('')
               setFile(null)
               setImagePreview('')
+              setRemovedImage(null)
               setRecorded(null)
             }}
           >
@@ -271,7 +282,6 @@ function CreateContentForm({ type }) {
     )
   return (
     <>
-      {busy && <BrandLoader modal label="Creating your link…" />}
       {loadingFriends && <BrandLoader label="Loading friends…" />}
       <Link to="/dashboard" className="form-back">
         <FiArrowLeft /> Back to your space
@@ -344,11 +354,7 @@ function CreateContentForm({ type }) {
                     <button
                       className="icon-button"
                       type="button"
-                      onClick={() => {
-                        if (imagePreview) URL.revokeObjectURL(imagePreview)
-                        setImagePreview('')
-                        setFile(null)
-                      }}
+                      onClick={removeImage}
                       aria-label="Remove selected photo"
                     >
                       ×
@@ -356,13 +362,14 @@ function CreateContentForm({ type }) {
                   </div>
                 </div>
               ) : (
-                <label className="upload-drop">
+                <label className={`upload-drop ${draggingImage ? 'upload-drop-active' : ''}`} onDragOver={(event) => { event.preventDefault(); setDraggingImage(true) }} onDragLeave={() => setDraggingImage(false)} onDrop={(event) => { event.preventDefault(); setDraggingImage(false); selectImage(event.dataTransfer.files?.[0]) }}>
                   <FiImage />
-                  <strong>Choose a photo to share</strong>
+                  <strong>{draggingImage ? 'Drop your photo here' : 'Choose a photo to share'}</strong>
                   <span>JPG, PNG or WEBP · up to 10 MB</span>
                   <input type="file" accept="image/*" required onChange={chooseImage} />
                 </label>
               )}
+              {removedImage && !file && <div className="image-undo-row" role="status">Photo removed <button type="button" className="button button-quiet" onClick={() => { setFile(removedImage.file); setImagePreview(removedImage.preview); setRemovedImage(null) }}>Undo</button></div>}
             </>
           )}
           {type === 'voice' && (
@@ -422,8 +429,9 @@ function CreateContentForm({ type }) {
               Manage friends <FiArrowUpRight />
             </Link>
           )}
+          {busy && type === 'image' && <div className="upload-progress" role="status" aria-live="polite"><div className="upload-progress-copy"><strong>{uploadProgress >= 100 ? 'Finishing up…' : 'Uploading your photo…'}</strong><span>{uploadProgress}%</span></div><div className="upload-progress-track"><i style={{ width: `${uploadProgress}%` }} /></div><small>Upload in progress. Keep this page open until your link is ready.</small></div>}
           <button disabled={busy || loadingFriends || (type === 'image' && !file) || (type === 'voice' && !recorded)} className="button button-dark form-submit">
-            {busy ? 'Making your link…' : 'Create share link'} <FiArrowUpRight />
+            {busy ? type === 'image' ? `Uploading… ${uploadProgress}%` : 'Making your link…' : 'Create share link'} <FiArrowUpRight />
           </button>
         </form>
       </section>

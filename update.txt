@@ -1,0 +1,13 @@
+Button press
+Tab indicator
+Number counter
+Expanding cards
+Magnetic buttons
+Mouse spotlight
+Icon morphing
+Expanding buttons
+Slide direction
+Animated sorting
+Drag and drop
+Interruptible animations
+Animated undo
