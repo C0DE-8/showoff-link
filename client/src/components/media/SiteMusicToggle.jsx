@@ -47,7 +47,7 @@ export default function SiteMusicToggle() {
         aria-pressed={playing}
         title={failed ? 'Site music unavailable' : label}
       >
-        {playing ? <FiVolume2 aria-hidden="true" /> : <FiVolumeX aria-hidden="true" />}
+        <span className={`music-icon-state ${playing ? 'music-icon-playing' : 'music-icon-muted'}`} aria-hidden="true"><FiVolumeX /><FiVolume2 /></span>
         <span>{failed ? 'Unavailable' : playing ? 'Sound on' : 'Sound off'}</span>
       </button>
     </>

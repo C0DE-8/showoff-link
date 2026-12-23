@@ -37,7 +37,7 @@ export default function Dashboard() {
       <section className="balance-card-react" aria-label="Available token balance">
         <div className="balance-card-copy">
           <span className="balance-label-react">Available balance</span>
-          <strong className="balance-amount-react">{profile?.tokens ?? '—'} <small>tokens</small></strong>
+          <strong className="balance-amount-react"><AnimatedNumber value={profile?.tokens} /> <small>tokens</small></strong>
         </div>
         <div className="balance-actions-react">
           <Link className="balance-action-primary" to="/tokens"><FiZap /> Top up</Link>
@@ -76,4 +76,22 @@ export default function Dashboard() {
       </section>
     </div>
   )
+}
+
+function AnimatedNumber({ value }) {
+  const [count, setCount] = useState(null)
+  useEffect(() => {
+    if (typeof value !== 'number') return
+    const from = typeof count === 'number' ? count : 0
+    const start = performance.now()
+    let frameId
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / 650)
+      setCount(Math.round(from + (value - from) * (1 - (1 - progress) ** 3)))
+      if (progress < 1) frameId = requestAnimationFrame(step)
+    }
+    frameId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frameId)
+  }, [value])
+  return <>{typeof count === 'number' ? count : '—'}</>
 }
