@@ -633,8 +633,11 @@ input:focus-visible { outline-color: #c084fc; }
 .receipt-upload-preview .icon-button { margin-left: auto; }
 
 @media (max-width: 600px) {
-  .site-music-toggle { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); min-width: 42px; min-height: 42px; padding: 0 11px; }
-  .site-music-toggle span { display: none; }
+  .site-music-toggle { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 0; gap: 0; border-color: rgba(255,255,255,.32); box-shadow: 0 5px 18px rgba(0,0,0,.34); }
+  .site-music-toggle > span:not(.music-icon-state) { display: none; }
+  .site-music-toggle .music-icon-state { width: 20px; height: 20px; }
+  .site-music-toggle .music-icon-state svg { width: 20px; height: 20px; }
+  .site-music-toggle:active { transform: scale(.92); }
 }
 
 @media (max-width: 680px) {
